@@ -1,5 +1,3 @@
-# SpreadORM Wiki
-
 ## Overview
 
 `SpreadORM` is a TypeScript library designed to interact with Google Sheets in a manner similar to an Object-Relational Mapper (ORM). It simplifies fetching, filtering, sorting, and manipulating data from Google Sheets.
