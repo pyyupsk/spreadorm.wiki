@@ -1,4 +1,4 @@
-## Overview
+# Overview
 
 `SpreadORM` is a TypeScript library designed to interact with Google Sheets in a manner similar to an Object-Relational Mapper (ORM). It simplifies fetching, filtering, sorting, and manipulating data from Google Sheets.
 
@@ -67,13 +67,36 @@ Here's a quick overview of how to get started with `SpreadORM`.
 Options for querying the sheet:
 
 ```typescript
-export interface SheetOptions<T> {
+type SheetOptions<T> = {
     where?: WhereClause<T>;
     select?: (keyof T)[];
-    orderBy?: OrderByClause<T>;
+    orderBy?: OrderByClause<T> | OrderByClause<T>[];
     limit?: number;
     offset?: number;
-}
+};
+```
+
+### `ParseOptions`
+
+Options for parsing data:
+
+```typescript
+type ParseOptions = {
+    skipEmptyLines?: boolean;
+    transformHeader?: (header: string) => string;
+    delimiter?: string;
+};
+```
+
+### `CacheOptions`
+
+Options for caching data:
+
+```typescript
+type CacheOptions = {
+    duration?: number;
+    enabled?: boolean;
+};
 ```
 
 ### `WhereClause`
@@ -81,8 +104,28 @@ export interface SheetOptions<T> {
 Defines conditions for filtering rows:
 
 ```typescript
-export type WhereClause<T> = {
-    [K in keyof T]?: T[K] | { [op in 'eq' | 'ne' | 'gt' | 'gte' | 'lt' | 'lte']?: T[K] };
+type WhereClause<T> = {
+    [K in keyof T]?: T[K] | WhereOperators<T[K]>;
+};
+```
+
+### `WhereOperators`
+
+Defines operators for filtering rows:
+
+```typescript
+type WhereOperators<T> = {
+    eq?: T;
+    ne?: T;
+    gt?: T;
+    gte?: T;
+    lt?: T;
+    lte?: T;
+    contains?: string;
+    startsWith?: string;
+    endsWith?: string;
+    in?: T[];
+    notIn?: T[];
 };
 ```
 
@@ -91,7 +134,7 @@ export type WhereClause<T> = {
 Defines sorting order:
 
 ```typescript
-export type OrderByClause<T> = {
+type OrderByClause<T> = {
     key: keyof T;
     order: 'asc' | 'desc';
 };
@@ -119,6 +162,14 @@ Finds the last row that matches the criteria.
 
 Counts the number of rows matching the criteria.
 
+#### `getCacheStatus: { enabled: boolean; valid: boolean; lastFetchTime: number | null; }`
+
+Returns the cache status of the instance.
+
+#### `configureCaching(options: CacheOptions): void`
+
+Updates cache settings.
+
 #### `reset(): Promise<void>`
 
 Resets the internal cache to force a fresh fetch.
@@ -132,8 +183,8 @@ const orm = new SpreadORM<MyDataType>('your-sheet-id');
 
 async function getActiveUsers() {
     const users = await orm.findMany({
-        where: { status: 'active' },
         select: ['name', 'email'],
+        where: { status: 'active' },
         limit: 5,
     });
     console.log(users);
@@ -159,18 +210,6 @@ async function getFilteredData() {
 getFilteredData();
 ```
 
-### Error Handling
-
-```typescript
-try {
-    const user = await orm.findUnique({ where: { id: 999 } });
-    if (!user) throw new Error('User not found');
-    console.log(user);
-} catch (error) {
-    console.error('Error fetching user:', error);
-}
-```
-
 ## Configuration
 
 ### Caching
@@ -178,10 +217,26 @@ try {
 `SpreadORM` caches data to minimize fetches. You can configure the cache duration in milliseconds when creating an instance:
 
 ```typescript
-const orm = new SpreadORM<MyDataType>(
-    'your-sheet-id',
-    10 * 60 * 1000, // Cache for 10 minutes
-);
+const orm = new SpreadORM<MyDataType>('your-sheet-id', {
+    cache: {
+        enabled: false,
+        duration: 10 * 60 * 1000, // Cache for 10 minutes
+    },
+});
+```
+
+### Parsing Options
+
+`SpreadORM` can parse CSV data into JSON objects. You can configure the delimiter and whether to skip empty lines when creating an instance:
+
+```typescript
+const orm = new SpreadORM<MyDataType>('your-sheet-id', {
+    parseOptions: {
+        skipEmptyLines: true,
+        transformHeader: (header) => header.trim(),
+        delimiter: ',',
+    },
+});
 ```
 
 ## Contribution Guide
